@@ -1,0 +1,266 @@
+import pygame
+import random
+import time
+import math
+import matplotlib.pyplot as plt
+import tensorflow as tf
+import numpy as np
+from PIL import ImageGrab
+
+percorso_ai = "modello_camera_nebbia.keras"
+#carica in memoria la rete pre-addestrata
+cervello_ai = tf.keras.models.load_model(percorso_ai)
+
+intensita_campo_magnetico = 0.05
+#caratteristiche delle particelle: 0 carica ; 1 massa relativa
+alfa = [2, 7300]
+elettrone = [-1, 1]
+positrone = [1, 1]
+muone = [-1, 200]
+
+#corrisponde alla x nel grafico matplotlib
+tipo_particella = ["elettrone", "muone", "alfa", "positrone"]
+#corrisponde alla y nel grafico matplotlib
+frequenza = [0, 0, 0, 0]
+
+#viene usato nella funzione del cerca nome
+salvataggio_indice = 0
+
+n_particelle_generate = 0
+particelle_indovinate = 0
+
+#lista_pressione = []
+
+testo_x = 1200
+testo_y = 700
+
+   
+
+def analisi():
+    pygame.image.save(schermo, "scia_temporanea.png")
+
+    #riadattiamo la foto nella griglia 128 x 128
+    img = tf.keras.utils.load_img("scia_temporanea.png", target_size=(128, 128))
+    #trasformiamo la griglia in un array, per passarla all'ai
+    img_array = tf.keras.utils.img_to_array(img)
+    #dividiamo la somministrazione delle foto in batch
+    img_array = tf.expand_dims(img_array, 0)
+    #diciamo all'ai di analizzare l'immagine
+    predizione = cervello_ai.predict(img_array)
+    #la funzione predict() restituisce un array numpy, con altri array all'interno, contenenti le informazioni di output
+    #dei singoli batch, in questo caso essendo stata analizzata una singola foto, usiamo l'indice 0
+    risultati = predizione[0] * 100
+    #usando numpy usiamo questa funzione per trovare l'indice della lista particelle più alto, corrispondente alla 
+    #percentuale di risultato maggiore, ossia quello che l'ai ritiene vero
+    massimo_risultato = np.argmax(predizione[0])
+
+    if massimo_risultato == 0:
+        #stampa a schermo
+        testo = "particella generata: elettrone"
+
+    elif massimo_risultato == 1:
+        testo = "particella generata: muone"
+
+    elif massimo_risultato == 2:
+        testo = "particella generata: alfa"
+
+    elif massimo_risultato == 3:
+        testo = "particella generata: positrone"
+
+    return testo
+
+
+def cerca_particella(nome):
+    for i in range(0, len(tipo_particella)):
+        if nome == tipo_particella[i]:
+            global salvataggio_indice 
+            salvataggio_indice = i
+
+def genera_alfa():
+    
+    ipotenusa = 5
+    inizio_x = 70
+    inizio_y = 533
+    angolo = math.radians(random.uniform(0, 360))
+
+    dx = math.cos(angolo) * ipotenusa
+    dy = math.sin(angolo) * ipotenusa
+    
+    lunghezza_scia = random.randint(133, 147)
+    par = lunghezza_scia // ipotenusa
+
+    for i in range(0, par):  
+        vecchio_x = inizio_x #punto di partenza x
+        vecchio_y = inizio_y #punto di partenza y
+
+        inizio_x = inizio_x + dx #punto di arrivo x
+        inizio_y = inizio_y + dy #punto di arrivo y
+
+        pygame.draw.line(schermo, (255, 255, 255), (vecchio_x, vecchio_y), (inizio_x, inizio_y), 5) 
+
+    return "alfa"            
+          
+    
+    
+def genera_muone():
+
+    ipotenusa = 5
+    inizio_x = random.randint(50, 1000)
+    inizio_y = 0
+
+    angolo = random.randint(45, 135)
+    if angolo == 90:
+        #decidiamo casualmente se l'angolo va approssimato a 89 o 91 gradi per evitare il 90 gradi, che con la tangente
+        #manderebbe in errore il programma
+        s = random.randint(0, 1)
+        if s == 0:
+            angolo = 89
+        else:
+            angolo = 91
+
+    angolo = math.radians(angolo)
+    tangente_angolo = math.tan(angolo)
+        
+    dx = math.cos(angolo) * ipotenusa
+    dy = math.sin(angolo) * ipotenusa
+
+    
+    #applichiamo il teorema di pitagora, usando la tangente per trovare il cateto adiacente
+    lunghezza_scia = math.sqrt((schermo_y ** 2) + (schermo_y / tangente_angolo) ** 2)
+    par = int(lunghezza_scia // ipotenusa)
+
+    for i in range(0, par):  
+        vecchio_x = inizio_x #punto di partenza x
+        vecchio_y = inizio_y #punto di partenza y
+
+        inizio_x = inizio_x + dx #punto di arrivo x
+        inizio_y = inizio_y + dy #punto di arrivo y
+
+        pygame.draw.line(schermo, (255, 255, 255), (vecchio_x, vecchio_y), (inizio_x, inizio_y), 1)
+
+    return "muone"
+ 
+#in questa funzione vengono generati i positroni e gli elettroni
+def genera_particella_carica():
+
+    seconda_estrazione = random.randint(0, 1)
+    lunghezza_passo = 5
+    lunghezza_scia = random.randint(800, 1200)
+    inizio_x = random.randint(400, 1300)
+    inizio_y = random.randint(300, 700)
+    velocità = random.uniform(4, 8)
+    angolo = math.radians(random.uniform(0, 360))
+
+    if seconda_estrazione == 0:
+        #definiamo il nome della particella in modo da far procedere il conteggio a fine ciclo di gioco
+        selezione_elettrone_positrone = "elettrone"
+    elif seconda_estrazione == 1:
+        #definiamo il nome della particella in modo da far procedere il conteggio a fine ciclo di gioco
+        selezione_elettrone_positrone = "positrone"
+
+    #la variabile par serve per imostare il numero di cicli che il for deve fare
+    par = int(lunghezza_scia // lunghezza_passo)
+
+    for i in range(0, par):
+
+        vecchio_x = inizio_x
+        vecchio_y = inizio_y
+
+        dx = math.cos(angolo) * lunghezza_passo
+        dy = math.sin(angolo) * lunghezza_passo
+
+        inizio_x = vecchio_x + dx
+        inizio_y = vecchio_y + dy
+
+        velocità = velocità * 0.995
+
+        if seconda_estrazione == 0:
+            #viene generato un elettrone in caso di 0 alla seconda estrazione
+            raggio_curvatura = (elettrone[1] * velocità) / (intensita_campo_magnetico * abs(elettrone[0]))
+            deviazione_passo = lunghezza_passo / raggio_curvatura
+            angolo = angolo + deviazione_passo
+        elif seconda_estrazione == 1:
+            #viene generato un positrone in caso di 1 alla seconda generazione
+            raggio_curvatura = (positrone[1] * velocità) / (intensita_campo_magnetico * abs(positrone[0]))
+            #troviamo l'angolo che viene sottratto per simulare la perdita di velocità, cderivando da questa formula
+            #theta = arco / raggio in cui ipotenusa è l'arco, raggio curvatura il raggio e deviazione passo theta
+            deviazione_passo = lunghezza_passo / raggio_curvatura
+            angolo = angolo - deviazione_passo
+
+
+        pygame.draw.line(schermo, (255, 255, 255), (vecchio_x, vecchio_y), (inizio_x, inizio_y), 1)
+
+    return selezione_elettrone_positrone
+
+#serve per compattare il ciclo di gioco, prendendo le funzioni dalla lista in base alla selezione, dato che 
+#sono "sincronizzati" gli indici: è dichiarata qui per evitare problemi di funzione non definita
+lista_funzioni = [genera_alfa, genera_muone, genera_particella_carica]
+
+
+pygame.init()
+
+#risoluzione schermo
+schermo_x = 1707
+schermo_y = 1010
+
+schermo = pygame.display.set_mode((schermo_x, schermo_y))
+pygame.display.set_caption("esperimento camera a nebbia")
+
+fps = pygame.time.Clock()
+
+#impostiamo il font che dovrà utilizzare pygame
+font = pygame.font.SysFont('Arial', 32)
+
+running = True
+while running:
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+        elif event.type == pygame.KEYDOWN:
+
+        
+    
+            if event.key ==pygame.K_SPACE:
+                selezione = random.randint(0, 2)
+
+                n_particelle_generate = n_particelle_generate + 1
+
+                #con questo comando ottimizziamo il codice, in modo da eseguire la funzione prendendola da una lista,
+                #evitando di scrivere tanti blocchi di if uguali quante sono le particelle che il programma può generare
+                nome = lista_funzioni[selezione]()#le parentesi alla fine dicono di eseguire la funzione trovata
+                cerca_particella(nome)
+                frequenza[salvataggio_indice] = frequenza[salvataggio_indice] + 1
+                testo_da_stampare = analisi()
+                text_surface = font.render(testo_da_stampare, True, (255, 255, 255))
+                #serve per stampare sullo schermo una figura, un testo....
+                schermo.blit(text_surface, (testo_x, testo_y))
+                pygame.display.flip()  
+
+                if nome in testo_da_stampare:
+                    particelle_indovinate = particelle_indovinate + 1
+
+                time.sleep(2)
+                #inseriamo la funzione pump per tenere la finestra attiva con il  sistema operativo 
+                pygame.event.pump()
+                schermo.fill((0, 0, 0))
+
+
+    pygame.display.flip()
+    fps.tick(60)
+
+particelle_sbagliate = n_particelle_generate -  particelle_indovinate 
+
+if particelle_sbagliate == 0: 
+    perc_sbagliate = 0.0
+else:
+    perc_sbagliate =  round((particelle_sbagliate / n_particelle_generate) * 100, 2)    
+
+
+
+plt.bar(tipo_particella, frequenza, color='skyblue', edgecolor='blue')
+plt.title("dati simulazione camera a nebbia")
+plt.xlabel("tipo particella")
+plt.ylabel("frequenza (perc_sbagliate delle preivisioni: " + str(perc_sbagliate) + ")")
+plt.show()
+
+pygame.quit()
