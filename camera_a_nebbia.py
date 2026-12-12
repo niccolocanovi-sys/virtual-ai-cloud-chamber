@@ -28,12 +28,6 @@ salvataggio_indice = 0
 
 n_particelle_generate = 0
 particelle_indovinate = 0
-
-#lista_pressione = []
-
-testo_x = 1200
-testo_y = 700
-
    
 
 def analisi():
@@ -200,8 +194,14 @@ lista_funzioni = [genera_alfa, genera_muone, genera_particella_carica]
 pygame.init()
 
 #risoluzione schermo
-schermo_x = 1707
-schermo_y = 1010
+
+#acquisiamo le informazioni realtive allo schermo del pc e ne prendiamo una frazione per la finestra di gioco
+info_schermo = pygame.display.Info()
+schermo_x = int(info_schermo.current_w * 0.8)
+schermo_y = int(info_schermo.current_h * 0.8)
+
+testo_x = int(schermo_x * 0.7)
+testo_y = int(schermo_y * 0.7)
 
 schermo = pygame.display.set_mode((schermo_x, schermo_y))
 pygame.display.set_caption("esperimento camera a nebbia")
