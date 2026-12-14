@@ -2,10 +2,10 @@ import pygame
 import random
 import time
 import math
+import ctypes
 import matplotlib.pyplot as plt
 import tensorflow as tf
 import numpy as np
-from PIL import ImageGrab
 
 percorso_ai = "modello_camera_nebbia.keras"
 #carica in memoria la rete pre-addestrata
@@ -79,9 +79,14 @@ def genera_alfa():
 
     dx = math.cos(angolo) * ipotenusa
     dy = math.sin(angolo) * ipotenusa
-    
-    lunghezza_scia = random.randint(133, 147)
+
+
+    #prendiamo un range di percentuale direttamente dallo schermo, in modo da avere una immagine abbastanza 
+    #proporzionata
+    lunghezza_scia = random.randint(int(schermo_y * 0.14), int(schermo_y * 0.18))
     par = lunghezza_scia // ipotenusa
+
+    spessore = int(schermo_y * 0.007)
 
     for i in range(0, par):  
         vecchio_x = inizio_x #punto di partenza x
@@ -90,7 +95,7 @@ def genera_alfa():
         inizio_x = inizio_x + dx #punto di arrivo x
         inizio_y = inizio_y + dy #punto di arrivo y
 
-        pygame.draw.line(schermo, (255, 255, 255), (vecchio_x, vecchio_y), (inizio_x, inizio_y), 5) 
+        pygame.draw.line(schermo, (255, 255, 255), (vecchio_x, vecchio_y), (inizio_x, inizio_y), spessore) 
 
     return "alfa"            
           
@@ -137,11 +142,15 @@ def genera_muone():
 #in questa funzione vengono generati i positroni e gli elettroni
 def genera_particella_carica():
 
+    #prendiamo un fattore di scala che possa proporzionare l'immagine
+    scala = schermo_y / 700.0
+
     seconda_estrazione = random.randint(0, 1)
     lunghezza_passo = 5
-    lunghezza_scia = random.randint(800, 1200)
-    inizio_x = random.randint(400, 1300)
-    inizio_y = random.randint(300, 700)
+    #aggiungiamo il relativismo della finestra alle estrazioni in modo che rientrino nell'area centrale dello schermo
+    lunghezza_scia = random.randint(int(800 * scala), int(1200 * scala))
+    inizio_x = random.randint(int(schermo_x * 0.20), int(schermo_x * 0.80))
+    inizio_y = random.randint(int(schermo_y * 0.20), int(schermo_y * 0.80))
     velocità = random.uniform(4, 8)
     angolo = math.radians(random.uniform(0, 360))
 
@@ -170,12 +179,12 @@ def genera_particella_carica():
 
         if seconda_estrazione == 0:
             #viene generato un elettrone in caso di 0 alla seconda estrazione
-            raggio_curvatura = (elettrone[1] * velocità) / (intensita_campo_magnetico * abs(elettrone[0]))
+            raggio_curvatura = (elettrone[1] * velocità) / (intensita_campo_magnetico * abs(elettrone[0])) * scala
             deviazione_passo = lunghezza_passo / raggio_curvatura
             angolo = angolo + deviazione_passo
         elif seconda_estrazione == 1:
             #viene generato un positrone in caso di 1 alla seconda generazione
-            raggio_curvatura = (positrone[1] * velocità) / (intensita_campo_magnetico * abs(positrone[0]))
+            raggio_curvatura = (positrone[1] * velocità) / (intensita_campo_magnetico * abs(positrone[0])) * scala
             #troviamo l'angolo che viene sottratto per simulare la perdita di velocità, cderivando da questa formula
             #theta = arco / raggio in cui ipotenusa è l'arco, raggio curvatura il raggio e deviazione passo theta
             deviazione_passo = lunghezza_passo / raggio_curvatura
@@ -190,35 +199,48 @@ def genera_particella_carica():
 #sono "sincronizzati" gli indici: è dichiarata qui per evitare problemi di funzione non definita
 lista_funzioni = [genera_alfa, genera_muone, genera_particella_carica]
 
+#impediamo a windows di ricalibrare la dimensione della finestra
+ctypes.windll.user32.SetProcessDPIAware()
+
 
 pygame.init()
 
-#risoluzione schermo
-
-#acquisiamo le informazioni realtive allo schermo del pc e ne prendiamo una frazione per la finestra di gioco
-info_schermo = pygame.display.Info()
-schermo_x = int(info_schermo.current_w * 0.8)
-schermo_y = int(info_schermo.current_h * 0.8)
-
-testo_x = int(schermo_x * 0.7)
-testo_y = int(schermo_y * 0.7)
-
-schermo = pygame.display.set_mode((schermo_x, schermo_y))
+#creiamo prima una finestra piccola che possa essere modificata di grandezza con il flag RESIZABLE
+schermo = pygame.display.set_mode((800, 600), pygame.RESIZABLE)
 pygame.display.set_caption("esperimento camera a nebbia")
+
+
+#prendiamo il codice hwnd (indica quale finestra sto usando) e lo usiamo per ingrandire la finestra, usando il
+#comando di windows di ingrandimento della finestra, codifcato con il 3
+hwnd = pygame.display.get_wm_info()['window']
+ctypes.windll.user32.ShowWindow(hwnd, 3)
+
+#forziamo l'os a vedere l'aggiornamento, per evitare che il comando precedente non venga eseguito, 5 volte velocemente 
+#per intercettarlo
+for l in range(0, 5):
+    pygame.event.pump()
+    pygame.display.flip()
+
+#acquisiamo le informazioni relative allo schermo del pc e ne prendiamo una frazione per la finestra di gioco
+info_schermo = pygame.display.Info()
+schermo_x = int(info_schermo.current_w)
+schermo_y = int(info_schermo.current_h)
+
+testo_x = int(schermo_x * 0.70)
+testo_y = int(schermo_y * 0.92)
 
 fps = pygame.time.Clock()
 
 #impostiamo il font che dovrà utilizzare pygame
-font = pygame.font.SysFont('Arial', 32)
+font = pygame.font.SysFont('Arial', 64)
 
 running = True
 while running:
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             running = False
-        elif event.type == pygame.KEYDOWN:
-
-        
+       
+        elif event.type == pygame.KEYDOWN:        
     
             if event.key ==pygame.K_SPACE:
                 selezione = random.randint(0, 2)
