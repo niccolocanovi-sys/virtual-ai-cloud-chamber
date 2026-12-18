@@ -18,6 +18,10 @@ elettrone = [-1, 1]
 positrone = [1, 1]
 muone = [-1, 200]
 
+#inseriamo un parametro casuale che inserisce un rumore di fondo (prendiamo un range che crei una percentuale 
+#visibile di rumore, senza sovraccaricare la rete)
+par_rumore = random.randint(1000, 2000)
+
 #corrisponde alla x nel grafico matplotlib
 tipo_particella = ["elettrone", "muone", "alfa", "positrone"]
 #corrisponde alla y nel grafico matplotlib
@@ -70,7 +74,23 @@ def cerca_particella(nome):
             global salvataggio_indice 
             salvataggio_indice = i
 
-def genera_alfa():
+#def genera_rumore(par_rumore): 
+#    #prendiamo con size le dimensioni della matrice numpy, rispettivamente righe e colonne
+#    punti = np.random.randint(0, [schermo_x, schermo_y], size=(par_rumore, 2))
+#    return punti
+
+def disegna_rumore(par_rumore):
+    #prendiamo con size le dimensioni della matrice numpy, rispettivamente righe e colonne
+    punti = np.random.randint(0, [schermo_x, schermo_y], size=(par_rumore, 2))
+    pixel = pygame.surfarray.pixels3d(schermo)
+    #facciamo lo slicing di questa matrice, assegnando ad ogni valore di riga il suo corrispondente di colonna
+    pixel[punti[:, 0], punti[:, 1]] = (255, 255, 255)
+    del pixel
+
+
+    
+
+def genera_alfa(par_rumore):
     
     ipotenusa = 5
     inizio_x = 70
@@ -95,13 +115,14 @@ def genera_alfa():
         inizio_x = inizio_x + dx #punto di arrivo x
         inizio_y = inizio_y + dy #punto di arrivo y
 
+        disegna_rumore(par_rumore)
         pygame.draw.line(schermo, (255, 255, 255), (vecchio_x, vecchio_y), (inizio_x, inizio_y), spessore) 
 
     return "alfa"            
           
     
     
-def genera_muone():
+def genera_muone(par_rumore):
 
     ipotenusa = 5
     inizio_x = random.randint(50, 1000)
@@ -135,12 +156,13 @@ def genera_muone():
         inizio_x = inizio_x + dx #punto di arrivo x
         inizio_y = inizio_y + dy #punto di arrivo y
 
+        disegna_rumore(par_rumore)
         pygame.draw.line(schermo, (255, 255, 255), (vecchio_x, vecchio_y), (inizio_x, inizio_y), 1)
 
     return "muone"
  
 #in questa funzione vengono generati i positroni e gli elettroni
-def genera_particella_carica():
+def genera_particella_carica(par_rumore):
 
     #prendiamo un fattore di scala che possa proporzionare l'immagine
     scala = schermo_y / 700.0
@@ -190,7 +212,7 @@ def genera_particella_carica():
             deviazione_passo = lunghezza_passo / raggio_curvatura
             angolo = angolo - deviazione_passo
 
-
+        disegna_rumore(par_rumore)
         pygame.draw.line(schermo, (255, 255, 255), (vecchio_x, vecchio_y), (inizio_x, inizio_y), 1)
 
     return selezione_elettrone_positrone
@@ -207,10 +229,10 @@ pygame.init()
 
 #creiamo prima una finestra piccola che possa essere modificata di grandezza con il flag RESIZABLE
 schermo = pygame.display.set_mode((800, 600), pygame.RESIZABLE)
-pygame.display.set_caption("esperimento camera a nebbia")
+pygame.display.set_caption("simulazione camera a nebbia")
 
 
-#prendiamo il codice hwnd (indica quale finestra sto usando) e lo usiamo per ingrandire la finestra, usando il
+#prendiamo il codice hwnd (indica quale finestra si sta usando) e lo usiamo per ingrandire la finestra, usando il
 #comando di windows di ingrandimento della finestra, codifcato con il 3
 hwnd = pygame.display.get_wm_info()['window']
 ctypes.windll.user32.ShowWindow(hwnd, 3)
@@ -249,7 +271,7 @@ while running:
 
                 #con questo comando ottimizziamo il codice, in modo da eseguire la funzione prendendola da una lista,
                 #evitando di scrivere tanti blocchi di if uguali quante sono le particelle che il programma può generare
-                nome = lista_funzioni[selezione]()#le parentesi alla fine dicono di eseguire la funzione trovata
+                nome = lista_funzioni[selezione](par_rumore)#le parentesi alla fine dicono di eseguire la funzione trovata
                 cerca_particella(nome)
                 frequenza[salvataggio_indice] = frequenza[salvataggio_indice] + 1
                 testo_da_stampare = analisi()
