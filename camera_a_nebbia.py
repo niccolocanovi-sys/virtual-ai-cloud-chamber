@@ -2,10 +2,10 @@ import pygame
 import random
 import time
 import math
-import ctypes
 import matplotlib.pyplot as plt
 import tensorflow as tf
 import numpy as np
+import platform
 
 percorso_ai = "modello_camera_nebbia.keras"
 #carica in memoria la rete pre-addestrata
@@ -32,6 +32,25 @@ salvataggio_indice = 0
 
 n_particelle_generate = 0
 particelle_indovinate = 0
+
+os_corrente = platform.system()
+
+schermo_x = 800
+schermo_y = 600
+
+def finestra_windows():
+    
+    #prendiamo il codice hwnd (indica quale finestra si sta usando) e lo usiamo per ingrandire la finestra, usando il
+    #comando di windows di ingrandimento della finestra, codifcato con il 3
+    hwnd = pygame.display.get_wm_info()['window']
+    ctypes.windll.user32.ShowWindow(hwnd, 3)
+
+    #forziamo l'os a vedere l'aggiornamento, per evitare che il comando precedente non venga eseguito, 5 volte velocemente 
+    #per intercettarlo
+    for l in range(0, 5):
+        pygame.event.pump()
+        pygame.display.flip()
+
    
 
 def analisi():
@@ -115,9 +134,8 @@ def genera_alfa(par_rumore):
         inizio_x = inizio_x + dx #punto di arrivo x
         inizio_y = inizio_y + dy #punto di arrivo y
 
-        disegna_rumore(par_rumore)
         pygame.draw.line(schermo, (255, 255, 255), (vecchio_x, vecchio_y), (inizio_x, inizio_y), spessore) 
-
+    disegna_rumore(par_rumore)
     return "alfa"            
           
     
@@ -156,9 +174,9 @@ def genera_muone(par_rumore):
         inizio_x = inizio_x + dx #punto di arrivo x
         inizio_y = inizio_y + dy #punto di arrivo y
 
-        disegna_rumore(par_rumore)
+        
         pygame.draw.line(schermo, (255, 255, 255), (vecchio_x, vecchio_y), (inizio_x, inizio_y), 1)
-
+    disegna_rumore(par_rumore)
     return "muone"
  
 #in questa funzione vengono generati i positroni e gli elettroni
@@ -212,41 +230,38 @@ def genera_particella_carica(par_rumore):
             deviazione_passo = lunghezza_passo / raggio_curvatura
             angolo = angolo - deviazione_passo
 
-        disegna_rumore(par_rumore)
         pygame.draw.line(schermo, (255, 255, 255), (vecchio_x, vecchio_y), (inizio_x, inizio_y), 1)
-
+    disegna_rumore(par_rumore)
     return selezione_elettrone_positrone
 
 #serve per compattare il ciclo di gioco, prendendo le funzioni dalla lista in base alla selezione, dato che 
 #sono "sincronizzati" gli indici: è dichiarata qui per evitare problemi di funzione non definita
 lista_funzioni = [genera_alfa, genera_muone, genera_particella_carica]
 
-#impediamo a windows di ricalibrare la dimensione della finestra
-ctypes.windll.user32.SetProcessDPIAware()
+
+if os_corrente == "Windows": 
+    import ctypes
+
+    #impediamo a windows di ricalibrare la dimensione della finestra
+    ctypes.windll.user32.SetProcessDPIAware()
 
 
 pygame.init()
 
-#creiamo prima una finestra piccola che possa essere modificata di grandezza con il flag RESIZABLE
-schermo = pygame.display.set_mode((800, 600), pygame.RESIZABLE)
+if os_corrente == "Windows": 
+    schermo = pygame.display.set_mode((schermo_x, schermo_y), pygame.RESIZABLE)
+    finestra_windows()
+
+else:
+    info_schermo = pygame.display.Info()
+    schermo_x = int(info_schermo.current_w)
+    schermo_y = int(info_schermo.current_h)
+    schermo = pygame.display.set_mode((schermo_x, schermo_y), pygame.RESIZABLE)
+
 pygame.display.set_caption("simulazione camera a nebbia")
 
-
-#prendiamo il codice hwnd (indica quale finestra si sta usando) e lo usiamo per ingrandire la finestra, usando il
-#comando di windows di ingrandimento della finestra, codifcato con il 3
-hwnd = pygame.display.get_wm_info()['window']
-ctypes.windll.user32.ShowWindow(hwnd, 3)
-
-#forziamo l'os a vedere l'aggiornamento, per evitare che il comando precedente non venga eseguito, 5 volte velocemente 
-#per intercettarlo
-for l in range(0, 5):
-    pygame.event.pump()
-    pygame.display.flip()
-
-#acquisiamo le informazioni relative allo schermo del pc e ne prendiamo una frazione per la finestra di gioco
-info_schermo = pygame.display.Info()
-schermo_x = int(info_schermo.current_w)
-schermo_y = int(info_schermo.current_h)
+#prendiamo le dimensioni dello schermo ingrandito
+schermo_x, schermo_y = schermo.get_size()
 
 testo_x = int(schermo_x * 0.70)
 testo_y = int(schermo_y * 0.92)
