@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="UTF-8">
+        <title>cloud chamber simulation </title>
+
+        <style>
+            body {
+                background-color: black;
+            }
+
+            canvas {
+                border: 1px solid gray;
+            }
+
+            button {
+                font-size: 18px;         
+                padding: 12px 24px;
+
+                background-color: #222;
+                color: white;
+                border: 1px solid gray;
+                border-radius: 6px;       
+                cursor: pointer;
+            }
+
+        </style>
+    </head>
+
+    <body>
+        <canvas id="display" width="800" height="600"></canvas>    
+        <br>
+        <button onclick="main()">GENERA PARTICELLA</button>
+        
+    <div style="display: flex; gap: 20px; width: 800px; margin-top: 20px;">
+        <div style="width: 50%; height: 250px;">
+            <canvas id="number of particles"></canvas>
+        </div>
+        <div style="width: 50%; height: 250px;">
+            <canvas id="physical values"></canvas>
+        </div>
+    </div>
+
+        <!--scarichiamo chart.js-->
+        <script src="chart.umd.min.js"></script>
+        <script src="cloud_chamber.js"></script>    
+
+    </body>
+</html>

@@ -93,10 +93,7 @@ def cerca_particella(nome):
             global salvataggio_indice 
             salvataggio_indice = i
 
-#def genera_rumore(par_rumore): 
-#    #prendiamo con size le dimensioni della matrice numpy, rispettivamente righe e colonne
-#    punti = np.random.randint(0, [schermo_x, schermo_y], size=(par_rumore, 2))
-#    return punti
+
 
 def disegna_rumore(par_rumore):
     #prendiamo con size le dimensioni della matrice numpy, rispettivamente righe e colonne
@@ -201,7 +198,7 @@ def genera_particella_carica(par_rumore):
         #definiamo il nome della particella in modo da far procedere il conteggio a fine ciclo di gioco
         selezione_elettrone_positrone = "positrone"
 
-    #la variabile par serve per imostare il numero di cicli che il for deve fare
+    #la variabile par serve per impostare il numero di cicli che il for deve fare
     par = int(lunghezza_scia // lunghezza_passo)
 
     for i in range(0, par):
