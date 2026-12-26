@@ -11,7 +11,7 @@ This programme can:
 1) generate randomly a particle tracks, choosing between alpha particles,
 electrons, positrons, and muons, with background noise, made by a random number of white dots.
 2) recognise the particles generated, using a pre-trained AI. 
-3) After closing the simulation window, show a chart, with informations like the number of each type of particles generated, the percent of error if the network
+3) After closing the simulation window, show a chart, with informations like the number of each type of particles generated and the percent of error of the network.
 
 LIMITATIONS OF THIS PROGRAMME
 
