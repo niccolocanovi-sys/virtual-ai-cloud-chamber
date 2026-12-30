@@ -7,7 +7,7 @@ import tensorflow as tf
 import numpy as np
 import platform
 
-percorso_ai = "modello_camera_nebbia.keras"
+percorso_ai = r"C:\Users\Niccolò\Documents\GitHub\virtual-ai-cloud-chamber\cloud_chamber_model_v3.0.keras"
 #carica in memoria la rete pre-addestrata
 cervello_ai = tf.keras.models.load_model(percorso_ai)
 
@@ -38,6 +38,8 @@ os_corrente = platform.system()
 schermo_x = 800
 schermo_y = 600
 
+lato_riquadro = 600
+
 def finestra_windows():
     
     #prendiamo il codice hwnd (indica quale finestra si sta usando) e lo usiamo per ingrandire la finestra, usando il
@@ -50,14 +52,13 @@ def finestra_windows():
     for l in range(0, 5):
         pygame.event.pump()
         pygame.display.flip()
-
-   
+    
 
 def analisi():
     pygame.image.save(schermo, "scia_temporanea.png")
 
-    #riadattiamo la foto nella griglia 128 x 128
-    img = tf.keras.utils.load_img("scia_temporanea.png", target_size=(128, 128))
+    #riadattiamo la foto nella griglia 256 x 256 (nel secondo addestramento, nel primo si usavano 128 x 128)
+    img = tf.keras.utils.load_img("scia_temporanea.png", target_size=(256, 256))
     #trasformiamo la griglia in un array, per passarla all'ai
     img_array = tf.keras.utils.img_to_array(img)
     #dividiamo la somministrazione delle foto in batch
@@ -109,9 +110,13 @@ def disegna_rumore(par_rumore):
 def genera_alfa(par_rumore):
     
     ipotenusa = 5
-    inizio_x = 70
-    inizio_y = 533
+    inizio_x = random.randint(int(schermo_x * 0.1), int(schermo_x * 0.9))
+    inizio_y = random.randint(int(schermo_y * 0.1), int(schermo_y * 0.9))
     angolo = math.radians(random.uniform(0, 360))
+
+    lista_inizio = []
+    lista_inizio.append(inizio_x)
+    lista_inizio.append(inizio_y)
 
     dx = math.cos(angolo) * ipotenusa
     dy = math.sin(angolo) * ipotenusa
@@ -133,7 +138,8 @@ def genera_alfa(par_rumore):
 
         pygame.draw.line(schermo, (255, 255, 255), (vecchio_x, vecchio_y), (inizio_x, inizio_y), spessore) 
     disegna_rumore(par_rumore)
-    return "alfa"            
+    riquadro_particella(lista_inizio)
+    return "alfa", lista_inizio       
           
     
     
@@ -142,6 +148,10 @@ def genera_muone(par_rumore):
     ipotenusa = 5
     inizio_x = random.randint(50, 1000)
     inizio_y = 0
+
+    lista_inizio = []
+    lista_inizio.append(inizio_x)
+    lista_inizio.append(inizio_y)
 
     angolo = random.randint(45, 135)
     if angolo == 90:
@@ -174,10 +184,13 @@ def genera_muone(par_rumore):
         
         pygame.draw.line(schermo, (255, 255, 255), (vecchio_x, vecchio_y), (inizio_x, inizio_y), 1)
     disegna_rumore(par_rumore)
-    return "muone"
+    riquadro_particella(lista_inizio)
+    return "muone", lista_inizio
  
 #in questa funzione vengono generati i positroni e gli elettroni
 def genera_particella_carica(par_rumore):
+
+    colore_scia = 100
 
     #prendiamo un fattore di scala che possa proporzionare l'immagine
     scala = schermo_y / 700.0
@@ -201,6 +214,9 @@ def genera_particella_carica(par_rumore):
     #la variabile par serve per impostare il numero di cicli che il for deve fare
     par = int(lunghezza_scia // lunghezza_passo)
 
+    
+
+
     for i in range(0, par):
 
         vecchio_x = inizio_x
@@ -211,6 +227,7 @@ def genera_particella_carica(par_rumore):
 
         inizio_x = vecchio_x + dx
         inizio_y = vecchio_y + dy
+
 
         velocità = velocità * 0.995
 
@@ -227,9 +244,35 @@ def genera_particella_carica(par_rumore):
             deviazione_passo = lunghezza_passo / raggio_curvatura
             angolo = angolo - deviazione_passo
 
-        pygame.draw.line(schermo, (255, 255, 255), (vecchio_x, vecchio_y), (inizio_x, inizio_y), 1)
+        lista_inizio = []
+        lista_inizio.append(inizio_x)
+        lista_inizio.append(inizio_y)
+        
+        if colore_scia < 255: 
+            pygame.draw.line(schermo, (colore_scia, colore_scia, colore_scia), (vecchio_x, vecchio_y), (inizio_x, inizio_y), 1)
+            colore_scia = colore_scia + 1
+        else:
+            colore_scia = colore_scia
+            pygame.draw.line(schermo, (colore_scia, colore_scia, colore_scia), (vecchio_x, vecchio_y), (inizio_x, inizio_y), 1)
+    
     disegna_rumore(par_rumore)
-    return selezione_elettrone_positrone
+    riquadro_particella(lista_inizio)
+    return selezione_elettrone_positrone, lista_inizio
+
+def riquadro_particella(lista_inizio):
+    riquadro = pygame.Rect(0, 0, lato_riquadro, lato_riquadro)
+    riquadro.center = (lista_inizio[0], lista_inizio[1])
+    riquadro.clamp_ip(schermo.get_rect())
+    #pygame.draw.rect(schermo, (255, 255, 255), riquadro, 3)
+    rett_riquadro = schermo.subsurface(riquadro)
+
+    return rett_riquadro
+    
+
+
+
+
+
 
 #serve per compattare il ciclo di gioco, prendendo le funzioni dalla lista in base alla selezione, dato che 
 #sono "sincronizzati" gli indici: è dichiarata qui per evitare problemi di funzione non definita
@@ -283,7 +326,7 @@ while running:
 
                 #con questo comando ottimizziamo il codice, in modo da eseguire la funzione prendendola da una lista,
                 #evitando di scrivere tanti blocchi di if uguali quante sono le particelle che il programma può generare
-                nome = lista_funzioni[selezione](par_rumore)#le parentesi alla fine dicono di eseguire la funzione trovata
+                nome, _ = lista_funzioni[selezione](par_rumore)#le parentesi alla fine dicono di eseguire la funzione trovata, mentre il trattino basso dice di ignorare la seconda variabile che la funzione ritorna
                 cerca_particella(nome)
                 frequenza[salvataggio_indice] = frequenza[salvataggio_indice] + 1
                 testo_da_stampare = analisi()

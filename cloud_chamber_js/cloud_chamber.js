@@ -5,13 +5,12 @@ const ctx = canvas.getContext("2d");
 
 const magnetic_field = 0.05;
 
-//caratteristiche delle particelle: 0 carica ; 1 massa relativa
+//caratteristiche delle particelle: [0] carica , [1] massa relativa
 let alpha = [2, 7300];
 let electron = [-1, 1];
 let positron = [1, 1];
 let muon = [-1, 200];
 
-//dobbiamo scrivere da zero la formula perchè js non ha una equivalente a random.randint()
 const background_noise = Math.floor(Math.random() * 100) + 1; 
 
 let display_x = canvas.width;
@@ -20,9 +19,7 @@ let display_y = canvas.height;
 
 let particles_generated_number = [0, 0, 0, 0];
 const ParticlesChart = new Chart(document.getElementById("number of particles"), {
-        //mettiamo un grafico a barre
         type : "bar",
-        //impostiamo i dati del grafico
         data : {
                 labels : ["ALPHA", "MUON", "ELECTRON", "POSITRON"],
                 datasets : [{
@@ -34,6 +31,7 @@ const ParticlesChart = new Chart(document.getElementById("number of particles"),
 
 let event_labels = [];
 let kinetic_energies = [];
+
 const PhysicChart = new Chart(document.getElementById("physical values"), {
         type : "line",
         data : {
@@ -194,6 +192,8 @@ function showMuon(){
 
 function showChargedParticle(){
 
+        let trail_color = 100;
+
         let energy = [];
         let scale = display_y / 700.0;
 
@@ -242,13 +242,17 @@ function showChargedParticle(){
                 ctx.beginPath();
                 ctx.moveTo(old_x, old_y);
                 ctx.lineTo(start_x, start_y);
-                ctx.strokeStyle = "white";
+                ctx.strokeStyle = `rgb(${trail_color}, ${trail_color}, ${trail_color})`;
                 ctx.lineWidth = 1;
                 ctx.stroke();
 
                 //in questo caso possiamo usare indifferentemente il nome della lista per acquisire la massa, dato che è ugual per entrambe
                 let energy_for_step = 0.5 * electron[1] * (velocity ** 2);
                 energy.push(energy_for_step);
+                
+                if (trail_color < 255){
+                        trail_color = trail_color + 1;
+                }
 
         }
         if (second_choice === 0){
