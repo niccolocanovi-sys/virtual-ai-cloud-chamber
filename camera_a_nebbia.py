@@ -7,7 +7,7 @@ import tensorflow as tf
 import numpy as np
 import platform
 
-percorso_ai = r"C:\Users\Niccolò\Documents\GitHub\virtual-ai-cloud-chamber\cloud_chamber_model_v3.0.keras"
+percorso_ai = "cloud_chamber_model_v4.0.keras"
 #carica in memoria la rete pre-addestrata
 cervello_ai = tf.keras.models.load_model(percorso_ai)
 
@@ -54,8 +54,8 @@ def finestra_windows():
         pygame.display.flip()
     
 
-def analisi():
-    pygame.image.save(schermo, "scia_temporanea.png")
+def analisi(rett_riquadro):
+    pygame.image.save(rett_riquadro, "scia_temporanea.png")
 
     #riadattiamo la foto nella griglia 256 x 256 (nel secondo addestramento, nel primo si usavano 128 x 128)
     img = tf.keras.utils.load_img("scia_temporanea.png", target_size=(256, 256))
@@ -324,12 +324,11 @@ while running:
 
                 n_particelle_generate = n_particelle_generate + 1
 
-                #con questo comando ottimizziamo il codice, in modo da eseguire la funzione prendendola da una lista,
-                #evitando di scrivere tanti blocchi di if uguali quante sono le particelle che il programma può generare
-                nome, _ = lista_funzioni[selezione](par_rumore)#le parentesi alla fine dicono di eseguire la funzione trovata, mentre il trattino basso dice di ignorare la seconda variabile che la funzione ritorna
+                nome, lista_inizio = lista_funzioni[selezione](par_rumore)#le parentesi alla fine dicono di eseguire la funzione trovata, mentre il trattino basso dice di ignorare la seconda variabile che la funzione ritorna
                 cerca_particella(nome)
                 frequenza[salvataggio_indice] = frequenza[salvataggio_indice] + 1
-                testo_da_stampare = analisi()
+                rett_riquadro = riquadro_particella(lista_inizio)
+                testo_da_stampare = analisi(rett_riquadro)
                 text_surface = font.render(testo_da_stampare, True, (255, 255, 255))
                 #serve per stampare sullo schermo una figura, un testo....
                 schermo.blit(text_surface, (testo_x, testo_y))

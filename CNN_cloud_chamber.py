@@ -1,14 +1,21 @@
 import os
 import tensorflow as tf
+import datetime
 #creiamo delle scorciatoie per importare layers e models, in modo da non avere problemi con l'accesso di vs code ai pacchetti sintattici
 layers = tf.keras.layers
 models = tf.keras.models
 
 n_filtri = 32
 
+data_augmentation = tf.keras.Sequential([
+    tf.keras.layers.RandomRotation(factor = 0.15, fill_mode = 'constant')
+
+])
+
 tipo_modello = models.Sequential()
 
-
+tipo_modello.add(layers.Input(shape = (256, 256, 3)))
+tipo_modello.add(data_augmentation)
 #si impostano le immagini di input in formato accessibile alla ai, quindi dividendo per 255 per rendere i valori 
 #tra 0 e 1. input_shape dice le dimensioni della finestra, (altezza e larghezza) ossia la dimensione della tupla
 #dei colori
@@ -32,9 +39,12 @@ for i in range(0, 4):
 
     n_filtri = n_filtri * 2
 
+
+tipo_modello.add(layers.BatchNormalization())
 #usiamo questa funzione che per ogni matrice calcola la media in modo da indicare la rilevanza di un elemento, invece
 #che legarlo ad una posizione come farebbe flatten
 tipo_modello.add(layers.GlobalMaxPooling2D())
+
 
 #definiamo il numero di neuroni, 64, e rimettiamo la funzione relu per normalizzare i dati
 tipo_modello.add(layers.Dense(64, activation='relu'))
@@ -84,12 +94,40 @@ dati_validazione = tf.keras.utils.image_dataset_from_directory(
     shuffle = True
 )
 
+riduci_lr = tf.keras.callbacks.ReduceLROnPlateau(
+    monitor="val_loss", 
+    factor=0.1,
+    patience=5,
+    min_lr=1e-6
+)
+
+checkpoint = tf.keras.callbacks.ModelCheckpoint(
+    filepath="cloud_chamber_model_v4.0.keras",
+    monitor="val_loss",
+    save_best_only=True
+)
+
+early_stop = tf.keras.callbacks.EarlyStopping(
+    monitor="val_loss",
+    min_delta=0.001,
+    patience=5,
+    start_from_epoch=6,
+    restore_best_weights=True
+)
+csv_logger = tf.keras.callbacks.CSVLogger(
+    filename="storico_addestramento.csv",
+    separator=",",
+    append=False,
+)
+
 storia_addestramento = tipo_modello.fit(
     dati_addestramento,
     validation_data=dati_validazione,
-    epochs=15
+    epochs=15,
+    callbacks = [riduci_lr, checkpoint, early_stop, csv_logger]
+    
 )
 
-tipo_modello.save("cloud_chamber_model_v3.0.keras")
-print("Modello salvato con successo sul Desktop!")
+
+print("Modello salvato con successo")
 
