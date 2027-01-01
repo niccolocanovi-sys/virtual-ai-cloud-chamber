@@ -3,6 +3,9 @@ const canvas = document.getElementById("display");
 //diciamo su che "contesto" operiamo con il canva, di solito abbreviato ctx
 const ctx = canvas.getContext("2d");
 
+const model_paragraph = document.getElementById("model_status");
+const prediction_paragraph = document.getElementById("prediction_result");
+
 const magnetic_field = 0.05;
 
 //caratteristiche delle particelle: [0] carica , [1] massa relativa
@@ -15,6 +18,8 @@ const background_noise = Math.floor(Math.random() * 100) + 1;
 
 let display_x = canvas.width;
 let display_y = canvas.height;
+
+box_side = 600;
 
 
 let particles_generated_number = [0, 0, 0, 0];
@@ -45,6 +50,24 @@ const PhysicChart = new Chart(document.getElementById("physical values"), {
                 }]
         }
 });
+
+let onnxSession = null;
+
+async function load_model(){
+        model_paragraph.textContent = "LOADING MODEL"
+        prediction_paragraph.textContent = "PREDICTION NOT AVAILABLE YET, WAIT UNTIL THE MODEL IS LOADED OR TRY WITHOUT THE AI NETWORL"
+
+        try{
+              onnxSession = await ort.InferenceSession.create("./cloud_chamber_model.onnx");  
+              model_paragraph.textContent = "MODEL LOADED SUCCESSFULLY";
+              prediction_paragraph.textContent = "GENERATE A PARTICLE TO PREDICT";
+        }
+        catch (err){
+                console.error(err);
+                model_paragraph.textContent = "ERROR LOADING MODEL"
+
+        }
+}
 
 function showNoise(background_noise){
         point_list = []
@@ -98,7 +121,11 @@ function showAlpha(){
         let start_x = 70; 
         let start_y = 533; 
         let angle = Math.floor(Math.random() * 361) * (Math.PI / 180);
-
+        
+        let start_point = [];
+        start_point.push(start_x);
+        start_point.push(start_y);
+        
         let dx = Math.cos(angle) * hypotenuse;
         let dy = Math.sin(angle) * hypotenuse;
 
@@ -134,7 +161,7 @@ function showAlpha(){
         particles_generated_number[0]++;
         showNoise(background_noise)
 
-        return energy;        
+        return { energy, start_point };        
 
 }
 
@@ -145,6 +172,10 @@ function showMuon(){
         let hypotenuse = 5; 
         let start_x = Math.floor(Math.random() * (1000 - 50 + 1)) + 50;
         let start_y = 0; 
+
+        let start_point = [];
+        start_point.push(start_x);
+        start_point.push(start_y);
 
         let angle = Math.floor(Math.random() * (135 - 45 + 1)) + 45;
 
@@ -159,7 +190,7 @@ function showMuon(){
         }
 
         angle = angle * (Math.PI / 180);
-        tangent_angle = Math.tan(angle);
+        let tangent_angle = Math.tan(angle);
 
         let dx = Math.cos(angle) * hypotenuse;
         let dy = Math.sin(angle) * hypotenuse;
@@ -187,7 +218,7 @@ function showMuon(){
         particles_generated_number[1]++;
         showNoise(background_noise)
 
-        return energy;
+        return { energy, start_point };
 }
 
 function showChargedParticle(){
@@ -206,6 +237,9 @@ function showChargedParticle(){
         let velocity = Math.random() * (8 - 4) + 4;
         let angle = (Math.random() * (360 - 0) + 0) * (Math.PI / 180);
 
+        let start_point = [];
+        start_point.push(start_x);
+        start_point.push(start_y);
         //if (second_choice === 0){
         //        let selection_charged = "electron";
         //}
@@ -263,19 +297,97 @@ function showChargedParticle(){
         }
         showNoise(background_noise)
 
-        return energy;
+        return { energy, start_point };
 }
-function_list = [showAlpha, showMuon, showChargedParticle]
 
-function main(){
-        //cancelliamo tutto il rettangolo con questi estremi
+function getParticleBox(start_point, box_side) {
+  const half = box_side / 2;
+
+  const width = Math.min(box_side, canvas.width);
+  const height = Math.min(box_side, canvas.height);
+
+  let x = start_point[0] - half;
+  let y = start_point[1] - half;
+
+  x = Math.max(0, Math.min(x, canvas.width - width));
+  y = Math.max(0, Math.min(y, canvas.height - height));
+
+  return { x, y, width, height };
+}
+
+
+
+
+function resizeImage(box){
+        const tempCanvas = document.createElement("canvas");
+        tempCanvas.width = 256;
+        tempCanvas.height = 256;
+        const tempCtx = tempCanvas.getContext("2d");
+        tempCtx.fillStyle = "black";
+        tempCtx.fillRect(0, 0, 256, 256);
+
+        tempCtx.drawImage(
+                canvas,
+                box.x, box.y, box.width, box.height,
+                0, 0, 256, 256
+        );        
+
+        
+        const imageData = tempCtx.getImageData(0, 0, 256, 256);
+        const pixels =imageData.data;
+        return pixels
+}
+
+function createTensor(pixels){
+        const height = 256;
+        const width = 256;
+        const channels = 3;
+
+        const inputData = new Float32Array(1 * height * width * channels);
+
+
+        let outIdx = 0;
+        for (let lk = 0; lk < pixels.length; lk = lk + 4){
+                inputData[outIdx++] = pixels[lk]  // R
+                inputData[outIdx++] = pixels[lk + 1]  // G
+                inputData[outIdx++] = pixels[lk + 2]  // B
+
+        }
+        const inputTensor = new ort.Tensor("float32", inputData, [1, height, width, channels]);
+        return inputTensor;
+}
+
+const CLASSES = ["ELECTRON", "MUON", "ALPHA", "POSITRON"];
+
+function_list = [showAlpha, showMuon, showChargedParticle];
+
+
+async function runPrediction(inputTensor){
+        const feeds = { [onnxSession.inputNames[0]] : inputTensor}
+        const results = await onnxSession.run(feeds);
+        const scores = results[onnxSession.outputNames[0]].data;
+        
+        
+        const max_index = scores.indexOf(Math.max(...scores));
+        const prediction_label = CLASSES[max_index] ?? `Class ${max_index}`;
+        const confidence = (scores[max_index] * 100).toFixed(1);
+
+        console.log("scores:", Array.from(scores), "max_index:", max_index);
+
+        
+        return {max_index, prediction_label, confidence};
+
+        
+}
+
+async function main(){
         ctx.clearRect(0, 0, display_x, display_y);
         event_labels.length = 0;
         kinetic_energies.length = 0;
 
 
         let choice = Math.floor(Math.random() * function_list.length);
-        let energy = function_list[choice](background_noise);
+        let { energy, start_point } = function_list[choice](background_noise);
         
         for (let i = 0; i < energy.length; i++) {
                 event_labels.push(i);
@@ -284,9 +396,28 @@ function main(){
         
         ParticlesChart.update();
         PhysicChart.update();
+
+        if(!onnxSession){
+                prediction_paragraph.textContent = "MODEL NOT AVAILABLE YET";
+                return;
+        }
+        const box = getParticleBox(start_point, box_side)
+        
+        const pixels = resizeImage(box);
+        const inputTensor = createTensor(pixels);
+        const { prediction_label, confidence } = await runPrediction(inputTensor);
         
 
+        prediction_paragraph.textContent = `PARTICELLA RILEVATA: ${prediction_label} (${confidence}%)`;
+
 }
+
+load_model();
+
+        
+
+
+
 
 
 

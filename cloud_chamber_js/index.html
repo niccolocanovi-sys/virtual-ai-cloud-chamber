@@ -43,12 +43,15 @@
                     <div style="height: 280; background: #1a1a1a; padding: 10px; border-radius: 8px;">
                         <canvas id="physical values"></canvas>
                     </div>
+                    <p id="model_status" style="color: white; margin-top: 12px;">LOADING MODEL...</p>
+                    <p id="prediction_result" style="color: white; margin-top: 12px;">PREDICTION NOT AVAILABLE YET</p>
                 </div>
             </div>
         </div>
         
         <!--scarichiamo chart.js-->
         <script src="chart.umd.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web/dist/ort.min.js"></script>
         <script src="cloud_chamber.js"></script>    
 
     </body>
